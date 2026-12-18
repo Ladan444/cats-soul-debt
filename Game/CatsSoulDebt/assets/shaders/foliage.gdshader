@@ -21,9 +21,15 @@ uniform float near_fade_from = 0.0;
 uniform float near_fade_to = 0.0;
 // Плоскости травы и папоротника: нормаль тянется вверх, чтобы освещались как земля, а не темнели от низкого угла к солнцу.
 uniform float up_normal = 0.0;
+// Пятна травы: тёмно-зелёные и жёлто-зелёные разводы по миру. Значение пятна (0…1) кладёт GrassField
+// в INSTANCE_CUSTOM.b, поэтому в шейдере нет шума на каждый лист — только смешивание двух цветов.
+uniform vec4 patch_dark = vec4(0.78, 0.86, 0.72, 1.0);
+uniform vec4 patch_light = vec4(1.06, 1.05, 0.88, 1.0);
+uniform float patch_amount = 0.0;
 
 varying vec3 world_pos;
 varying float shade;
+varying vec3 patch_tint;
 
 float bayer4(vec2 p) {
 	int x = int(mod(p.x, 4.0));
@@ -35,11 +41,15 @@ float bayer4(vec2 p) {
 void vertex() {
 	shade = INSTANCE_CUSTOM.r > 0.0 ? INSTANCE_CUSTOM.r : 1.0;
 	vec3 origin = MODEL_MATRIX[3].xyz;
+	float phase = INSTANCE_CUSTOM.g * 6.2831853;
+	patch_tint = mix(patch_dark.rgb, patch_light.rgb, INSTANCE_CUSTOM.b);
 	if (sway > 0.0) {
-		float k = max(VERTEX.y, 0.0) * sway;
-		float t = TIME * 1.4 + origin.x * 0.31 + origin.z * 0.17;
+		// Порыв идёт волной по миру, фаза у каждого пучка своя — трава не качается строем.
+		float gust = 0.65 + 0.35 * sin(TIME * 0.45 + origin.x * 0.045 + origin.z * 0.03);
+		float k = max(VERTEX.y, 0.0) * sway * gust;
+		float t = TIME * 1.35 + origin.x * 0.31 + origin.z * 0.17 + phase;
 		VERTEX.x += sin(t) * k;
-		VERTEX.z += cos(t * 0.8) * k * 0.6;
+		VERTEX.z += cos(t * 0.83 + phase) * k * 0.55;
 	}
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
@@ -78,6 +88,6 @@ void fragment() {
 	if (up_normal > 0.0) {
 		NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, up_normal));
 	}
-	ALBEDO = tex.rgb * tint.rgb * shade;
+	ALBEDO = tex.rgb * tint.rgb * shade * mix(vec3(1.0), patch_tint, patch_amount);
 	ROUGHNESS = 0.95;
 }

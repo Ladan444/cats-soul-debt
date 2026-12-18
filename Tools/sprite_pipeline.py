@@ -180,13 +180,14 @@ def body_center_x(sprite: np.ndarray, threshold: float = 0.6) -> int:
     return int(round(strong.mean()))
 
 
-def place_in_cell(sprite: np.ndarray, anchor_x: int | None = None, cell_w: int = CELL, cell_h: int = CELL) -> np.ndarray:
+def place_in_cell(sprite: np.ndarray, anchor_x: int | None = None, cell_w: int = CELL, cell_h: int = CELL,
+                  baseline_lift: int = 0) -> np.ndarray:
     """Ставит спрайт в ячейку cell_w×cell_h: ступни на линии cell_h-4; по X — опорная точка (или центр рамки) в центр.
     Если спрайт не помещается, лишнее обрезается с предупреждением."""
     cell = np.zeros((cell_h, cell_w, 4), dtype=np.uint8)
     h, w = sprite.shape[:2]
     x0 = cell_w // 2 - (w // 2 if anchor_x is None else anchor_x)
-    y0 = (cell_h - (CELL - BASELINE_Y)) - h + 1
+    y0 = (cell_h - (CELL - BASELINE_Y)) - baseline_lift - h + 1
     sx0, sy0 = max(0, -x0), max(0, -y0)
     dx0, dy0 = max(0, x0), max(0, y0)
     cw, ch = min(w - sx0, cell_w - dx0), min(h - sy0, cell_h - dy0)
@@ -235,6 +236,8 @@ def main() -> None:
     parser.add_argument("--alpha-threshold", type=float, default=0.5,
                         help="доля непрозрачных пикселей блока, при которой итоговый пиксель остаётся видимым. "
                              "0.65–0.75 убирает светлую кайму по краю у генераций на белом фоне")
+    parser.add_argument("--keep-baseline", action="store_true",
+                        help="сохранять относительный подъём кадров над нижней точкой строки (для бега/прыжков)")
     parser.add_argument("--out", default="Арт/Обработано")
     args = parser.parse_args()
 
@@ -253,7 +256,7 @@ def main() -> None:
         img = Image.fromarray(arr).filter(ImageFilter.ModeFilter(args.smooth))
     rgb_full = np.asarray(img)
 
-    # Кадры: (номер строки, вырезка цвета, вырезка маски).
+    # Кадры: (номер строки, вырезка цвета, вырезка маски, нижняя координата Y).
     crops = []
     if args.rows > 0:
         bounds = np.linspace(0, mask.shape[0], args.rows + 1).round().astype(int)
@@ -269,22 +272,28 @@ def main() -> None:
         for x0, x1 in views:
             rows = np.where(mask[ry0:ry1, x0:x1].any(axis=1))[0]
             y0, y1 = ry0 + rows[0], ry0 + rows[-1] + 1
-            crops.append((row_i, rgb_full[y0:y1, x0:x1], mask[y0:y1, x0:x1]))
+            crops.append((row_i, rgb_full[y0:y1, x0:x1], mask[y0:y1, x0:x1], int(y1)))
 
     # Общий масштаб: рост эталонного кадра (или самого высокого) = рост без контура.
     ref_h = crops[args.ref_frame][2].shape[0] if args.ref_frame >= 0 else max(c[2].shape[0] for c in crops)
     scale = (args.height - 2) / ref_h
     print(f"масштаб: 1/{1 / scale:.1f}")
 
+    row_ground_y: dict[int, int] = {}
+    if args.keep_baseline:
+        for row_i, _rgb, _alpha, y1 in crops:
+            row_ground_y[row_i] = max(row_ground_y.get(row_i, y1), y1)
+
     accents = [palette.index(hex_to_rgb(c)) for c in pal_cfg.get("accents", [])]
     # Основной вариант — уменьшение «по большинству»; второй (alt) — старое усреднение, для сравнения.
     sheets = {"main": [], "alt": []}
-    for index, (_row, rgb, alpha) in enumerate(crops):
+    for index, (row_i, rgb, alpha, y1) in enumerate(crops):
         if index in flips:
             rgb, alpha = rgb[:, ::-1], alpha[:, ::-1]
         size = (max(1, round(alpha.shape[1] * scale)), max(1, round(alpha.shape[0] * scale)))
         mode_rgb, mode_a = downscale_mode(rgb, alpha, size, palette, accents)
         box_rgb, box_a = downscale(rgb, alpha, size)
+        baseline_lift = max(0, round((row_ground_y[row_i] - y1) * scale)) if args.keep_baseline else 0
         for kind, mapped, small_a in (("main", mode_rgb, mode_a),
                                       ("alt", map_to_palette(box_rgb, palette), box_a)):
             opaque = small_a >= args.alpha_threshold
@@ -293,7 +302,7 @@ def main() -> None:
             rgba[opaque, 3] = 255
             rgba = add_outline(np.pad(rgba, ((1, 1), (1, 1), (0, 0))), outline)
             anchor = {"head": head_center_x, "body": body_center_x}.get(args.anchor, lambda _s: None)(rgba)
-            sheets[kind].append(place_in_cell(rgba, anchor, args.cell_w, args.cell_h))
+            sheets[kind].append(place_in_cell(rgba, anchor, args.cell_w, args.cell_h, baseline_lift=baseline_lift))
 
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)

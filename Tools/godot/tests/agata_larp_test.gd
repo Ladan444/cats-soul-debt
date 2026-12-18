@@ -288,6 +288,46 @@ func _run() -> void:
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png(OUT % "larp_end")
 
+	# --- Q14: каждый шаг talk:agata явно предупреждает про ночь ---
+	var missing_night: Array[String] = []
+	for qid in data.QUESTS:
+		var steps: Array = data.QUESTS[qid].get("steps", [])
+		for i in steps.size():
+			var st: Dictionary = steps[i]
+			if String(st.get("event", "")) == "talk:agata" and not String(st.get("text", "")).contains("ночью"):
+				missing_night.append("%s#%d" % [String(qid), i])
+	check(missing_night.is_empty(), "все шаги talk:agata упоминают ночь (пропущено: %s)" % (", ".join(missing_night) if not missing_night.is_empty() else "нет"))
+
+	# --- Q13: ночью бабочки скрыты (emitting=false, visible=false), днём скрыты светлячки ---
+	var bridge_xz := Vector3(336.0, 0.0, 3.0)
+	var exclude: Array[RID] = []
+	if player is CollisionObject3D:
+		exclude.append((player as CollisionObject3D).get_rid())
+	var ground_q := PhysicsRayQueryParameters3D.create(bridge_xz + Vector3(0.0, 30.0, 0.0), bridge_xz - Vector3(0.0, 30.0, 0.0), 1, exclude)
+	var ground_hit := space.intersect_ray(ground_q)
+	var stand_pos: Vector3 = ground_hit.position if not ground_hit.is_empty() else bridge_xz
+	player.global_position = stand_pos
+	var cam: Node = current_scene.get_node_or_null("Camera3D")
+	if cam and cam.has_method("snap_to_target"):
+		cam.call("snap_to_target")
+	var bf := current_scene.get_node_or_null("Ambience/Бабочки") as CPUParticles3D
+	var nf := current_scene.get_node_or_null("Ambience/Светлячки ночью") as CPUParticles3D
+	check(bf != null and nf != null, "у Ambience есть узлы Бабочки и Светлячки ночью")
+	if bf != null and nf != null:
+		tod.set_hour(1.0)
+		for _f in 10:
+			await process_frame
+		check(not bf.emitting and not bf.visible, "Q13: ночью (01:00) бабочки выключены и скрыты")
+		check(nf.emitting and nf.visible, "Q13: ночью (01:00) светлячки включены и видимы")
+		if DisplayServer.get_name() != "headless":
+			await RenderingServer.frame_post_draw
+			root.get_texture().get_image().save_png("C:/Users/Ladan444/Desktop/The cat's soul debt GAMEDEV/Арт/Скриншоты/q13_night_fixed.png")
+		tod.set_hour(12.0)
+		for _f in 10:
+			await process_frame
+		check(bf.emitting and bf.visible, "Q13: днём (12:00) бабочки включены и видимы")
+		check(not nf.emitting and not nf.visible, "Q13: днём (12:00) светлячки выключены и скрыты")
+
 	tod.paused = false
 	quests.from_dict(saved_quests)
 	ps.from_dict(saved_player)

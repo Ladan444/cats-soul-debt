@@ -80,7 +80,8 @@ def gd_eval(block):
 vq = open(os.path.join(G, "scripts/data/village_quests.gd"), encoding="utf-8").read()
 VQ = "scripts/data/village_quests.gd"
 for const, prefix in [("VILLAGERS", "npc"), ("SHOPS", "shop"), ("GUIDE", "guide"), ("SPIRIT", "spirit"),
-                      ("MIKA", "npc.mika"), ("LIARA_MEMORIES", "liara_house.memory"), ("QUESTS", "quest")]:
+                      ("MIKA", "npc.mika"), ("LIARA_MEMORIES", "liara_house.memory"), ("QUESTS", "quest"),
+                      ("FISHING_CHATTER", "fish_talk")]:
     blk = const_block(vq, const)
     if blk is None:
         print("нет", const); continue
@@ -140,6 +141,7 @@ SCRIPTS = [("scripts/levels/velmor_npc.gd", "velmor"), ("scripts/levels/chapter1
            ("scripts/levels/level_door.gd", "door"), ("scripts/levels/chest.gd", "chest"),
            ("scripts/levels/key_pickup.gd", "key_pickup"), ("scripts/levels/crossroads.gd", "crossroads"),
            ("scripts/levels/npc.gd", "npc_base"), ("scripts/levels/tavern_level.gd", "tavern"),
+           ("scripts/levels/fishing.gd", "fishing"),
            ("scripts/combat/soul_lantern.gd", "lantern")]
 LIT = re.compile(r'"((?:[^"\\]|\\.)*)"')
 for rel, pre in SCRIPTS:

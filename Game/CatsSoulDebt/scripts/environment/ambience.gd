@@ -43,8 +43,10 @@ func _ready() -> void:
 		_butterfly_node = _butterflies()
 		_follow.append(_butterfly_node)
 		_night_flies = _night_fireflies()
-		_night_flies.emitting = false
 		_follow.append(_night_flies)
+		var tod := get_node_or_null("/root/TimeOfDay")
+		var is_night := bool(tod.is_night()) if tod and tod.has_method("is_night") else false
+		set_night(1.0 if is_night else 0.0)
 	if dungeon:
 		_follow.append(_dust())
 		_follow.append(_damp_mist())
@@ -603,9 +605,19 @@ func _cave_breath(at: Vector3) -> void:
 ## Ночь (0…1, от DayNightCycle): бабочки прячутся, вокруг Рэя — светлячки.
 func set_night(amount: float) -> void:
 	if _butterfly_node:
-		_butterfly_node.emitting = amount < 0.5
+		var day := amount < 0.5
+		if _butterfly_node.emitting != day:
+			_butterfly_node.emitting = day
+			if day:
+				_butterfly_node.restart()
+		_butterfly_node.visible = day
 	if _night_flies:
-		_night_flies.emitting = amount > 0.5
+		var night := amount > 0.5
+		if _night_flies.emitting != night:
+			_night_flies.emitting = night
+			if night:
+				_night_flies.restart()
+		_night_flies.visible = night
 
 
 ## Ночные светлячки вокруг Рэя (зелёно-жёлтые огоньки, мигают).

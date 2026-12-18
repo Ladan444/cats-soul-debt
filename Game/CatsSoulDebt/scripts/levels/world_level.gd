@@ -70,6 +70,13 @@ func _ready() -> void:
 	deep.name = "DeepWater"
 	deep.player = _player as CharacterBody3D
 	add_child(deep)
+	var fishing := FishingController.new()
+	fishing.name = "FishingController"
+	fishing.player = _player as CharacterBody3D
+	fishing.deep_water = deep
+	fishing.geometry = get_node_or_null(geometry_path) as Node3D
+	fishing.world = self
+	add_child(fishing)
 	_atmosphere = get_node_or_null("Atmosphere") as AtmosphereBlender
 	if splat_b:
 		_forest_map = splat_b.get_image()

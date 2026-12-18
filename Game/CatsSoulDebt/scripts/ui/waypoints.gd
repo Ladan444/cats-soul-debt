@@ -134,6 +134,10 @@ static func _step_target(tree: SceneTree, quest_id: String) -> Dictionary:
 			if String(n.get("item_id")) == item and n is Node3D:
 				at = Vector2(n.global_position.x, n.global_position.z)
 				break
+	elif event == "fish" and in_world(tree):
+		var pois: Dictionary = _data().get("pois", {})
+		if pois.has("hermit"):
+			at = _v(pois["hermit"]["at"])
 	if at == null:
 		return {}
 	if _player_pos(tree).distance_to(at) < ARRIVE_M:
