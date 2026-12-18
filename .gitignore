@@ -18,6 +18,7 @@
 
 *.tmp
 __pycache__/
+/Tools/blender-mcp/node_modules/
 
 # Obsidian: служебные файлы хранилищ и случайное пустое хранилище от 2026-11-09.
 **/.obsidian/

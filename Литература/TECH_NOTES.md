@@ -24,6 +24,7 @@
 - Опции `sprite_pipeline.py` для v2-спрайтов (2026-11-28): `--keep-baseline` (сохраняет относительный подъём кадров строки для бега/прыжков) и `--alpha-threshold 0.7` (режет светлую кайму на белом фоне). В `ray_combat.png` строки `3, 4, 7, 9, 10` (`walk_front`, `walk_back`, `run_back`, `dash_front`, `dash_back`) соответствуют `ray_anim.png` (`bot_y = 60` в `64×64` / `bot_y = 76` в `96×80`).
 
 ## Проверка изменений
+- `grass_test.gd` запускать в режиме `test`: без рендера проверка положения экземпляров MultiMesh даёт ошибки на дорогах и у построек. `agata_larp_test.gd` поддерживает `htest` без снимков, `fishing_test.gd` — оба режима. Снимки этих трёх тестов пишутся в `Арт/Скриншоты` относительно корня проекта.
 - Короткий запуск: `powershell -File Tools/godot_run.ps1 <import|script|htest|test|export> [путь]` — полный лог в `%TEMP%\godot_run_<n>.log`, на экран только итоги (OK/FAIL/ИТОГ/ошибки); шаги цепочкой через запятую. Склейка скриншотов — `python Tools/contact_sheet.py`.
 - Импорт и поиск ошибок: `Game/Godot_v4.7.2-stable_win64_console.exe --headless --path Game/CatsSoulDebt --import`
 - Прогон главной сцены: `... --headless --path Game/CatsSoulDebt --quit-after 120`

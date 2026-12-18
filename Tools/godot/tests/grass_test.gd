@@ -7,7 +7,7 @@ extends SceneTree
 ## - очистка старых участков при переходе и свежие скриншоты в Арт/Скриншоты.
 
 const ROADS_FILE := "res://assets/levels/world_roads.json"
-const SHOT_DIR := "C:/Users/Ladan444/Desktop/The cat's soul debt GAMEDEV/Арт/Скриншоты/"
+var shot_dir := ProjectSettings.globalize_path("res://").path_join("../../Арт/Скриншоты").simplify_path()
 
 var fails := 0
 
@@ -105,7 +105,8 @@ func _save_shot(filename: String) -> void:
 		await process_frame
 	var img := root.get_texture().get_image()
 	if img:
-		img.save_png(SHOT_DIR + filename)
+		DirAccess.make_dir_recursive_absolute(shot_dir)
+		img.save_png(shot_dir.path_join(filename))
 
 
 func _run() -> void:

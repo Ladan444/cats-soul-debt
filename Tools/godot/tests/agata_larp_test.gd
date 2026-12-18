@@ -4,7 +4,7 @@ extends SceneTree
 ## сохранение репутации и суток. Скриншоты — в Арт/Скриншоты. Состояние игры после теста восстанавливается.
 ## Запуск (в окне): Godot_console --resolution 1280x720 --path Game/CatsSoulDebt -s <абсолютный путь к файлу>
 
-const OUT := "C:/Users/Ladan444/Desktop/The cat's soul debt GAMEDEV/Арт/Скриншоты/villager_%s.png"
+var shot_dir := ProjectSettings.globalize_path("res://").path_join("../../Арт/Скриншоты").simplify_path()
 
 var fails := 0
 var player: Node3D
@@ -17,6 +17,14 @@ var rt: Node
 
 func _initialize() -> void:
 	_run.call_deferred()
+
+
+func shot(filename: String) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	await RenderingServer.frame_post_draw
+	DirAccess.make_dir_recursive_absolute(shot_dir)
+	root.get_texture().get_image().save_png(shot_dir.path_join(filename))
 
 
 func check(ok: bool, what: String) -> void:
@@ -103,8 +111,7 @@ func _run() -> void:
 		check(not hit.is_empty() and String(hit.collider.name).begins_with("Terrain"),
 			"%s стоит на земле, не в доме (%s) на (%.1f, %.1f)" % [id, hit.collider.name if hit else "—", v.global_position.x, v.global_position.z])
 		await go(v.global_position + Vector3(0, 0, 3.0))
-		await RenderingServer.frame_post_draw
-		root.get_texture().get_image().save_png(OUT % id)
+		await shot("villager_%s.png" % id)
 	var agata: Node3D = current_scene.get_node("Villagers/Villager_agata")
 	var larp: Node3D = current_scene.get_node("Villagers/Villager_larp")
 	var data = load("res://scripts/data/village_quests.gd")
@@ -156,8 +163,7 @@ func _run() -> void:
 	await wait(0.3)
 	var shop: Node = current_scene.get_node("ShopScreen")
 	check(shop.call("is_open") and shop.call("_entries").size() == 4, "в лавке Агаты — четыре товара")
-	await RenderingServer.frame_post_draw
-	root.get_texture().get_image().save_png(OUT % "shop_agata")
+	await shot("villager_shop_agata.png")
 	shop.call("close")
 	ps.reputation.clear()
 	check(not agata.call("_shop_allowed"), "без репутации лавка Агаты закрыта")
@@ -285,8 +291,7 @@ func _run() -> void:
 	check(ps.reputation_of("smugglers") == rep_before and ps.reputation_of("peasants") == 30, "репутация переживает сохранение")
 	check(ps.quest_days.has("agata_potion") and int(tsnap["day"]) == tod.day, "сутки и дни сдачи переживают сохранение")
 	check(ps.is_taken("rumor:cloaked"), "услышанные слухи переживают сохранение")
-	await RenderingServer.frame_post_draw
-	root.get_texture().get_image().save_png(OUT % "larp_end")
+	await shot("villager_larp_end.png")
 
 	# --- Q14: каждый шаг talk:agata явно предупреждает про ночь ---
 	var missing_night: Array[String] = []
@@ -319,9 +324,7 @@ func _run() -> void:
 			await process_frame
 		check(not bf.emitting and not bf.visible, "Q13: ночью (01:00) бабочки выключены и скрыты")
 		check(nf.emitting and nf.visible, "Q13: ночью (01:00) светлячки включены и видимы")
-		if DisplayServer.get_name() != "headless":
-			await RenderingServer.frame_post_draw
-			root.get_texture().get_image().save_png("C:/Users/Ladan444/Desktop/The cat's soul debt GAMEDEV/Арт/Скриншоты/q13_night_fixed.png")
+		await shot("q13_night_fixed.png")
 		tod.set_hour(12.0)
 		for _f in 10:
 			await process_frame

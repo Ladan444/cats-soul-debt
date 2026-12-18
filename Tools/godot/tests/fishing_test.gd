@@ -9,7 +9,7 @@ extends SceneTree
 ## - съедение рыбы (лечение +15 ОЗ) и продажа улова Марте в ShopScreen;
 ## - скриншоты fishing_dock.png, fishing_reel.png, fishing_catch.png в Арт/Скриншоты/.
 
-const SHOT_DIR := "C:/Users/Ladan444/Desktop/The cat's soul debt GAMEDEV/Арт/Скриншоты/"
+var shot_dir := ProjectSettings.globalize_path("res://").path_join("../../Арт/Скриншоты").simplify_path()
 const WORLD_SCENE := "res://scenes/levels/world.tscn"
 
 var fails := 0
@@ -43,7 +43,8 @@ func _save_shot(filename: String) -> void:
 	await RenderingServer.frame_post_draw
 	var img := root.get_texture().get_image()
 	if img:
-		var path := SHOT_DIR + filename
+		DirAccess.make_dir_recursive_absolute(shot_dir)
+		var path := shot_dir.path_join(filename)
 		img.save_png(path)
 		print("сохранено: " + path)
 
