@@ -1,11 +1,11 @@
 extends SceneTree
 ## Сквозной тест играбельной сборки (в окне: миникарта рисуется только с рендером):
-## новая игра → Ивовый Брод у таверны → миникарта есть → переход по лестнице в Рубеж → миникарта снята
+## новая игра → Ивовый Брод у таверны → миникарта есть → по мосту к воротам Рубежа → миникарта снята
 ## по коллизиям → задание продвинулось → назад в Брод через ворота → мастер-меню (O): бессмертие,
 ## скорость ×2, сквозь стены, метки, телепорт. Скриншоты — Арт/Скриншоты/build_*.png.
 ## Запуск: Godot_console --resolution 1280x720 --path Game/CatsSoulDebt -s <абсолютный путь>
 
-const OUT := "C:/Users/Ladan444/Desktop/The cat's soul debt GAMEDEV/Арт/Скриншоты/"
+var shot_dir := ProjectSettings.globalize_path("res://").path_join("../../Арт/Скриншоты").simplify_path()
 var errors := 0
 
 
@@ -21,7 +21,8 @@ func check(ok: bool, what: String) -> void:
 
 func shot(name: String) -> void:
 	await RenderingServer.frame_post_draw
-	root.get_texture().get_image().save_png(OUT + name + ".png")
+	DirAccess.make_dir_recursive_absolute(shot_dir)
+	root.get_texture().get_image().save_png(shot_dir.path_join(name + ".png"))
 
 
 func wait_scene(file: String, timeout := 8.0) -> bool:
@@ -54,10 +55,24 @@ func _run() -> void:
 	check(mm != null and mm.get("_tex") != null, "миникарта долины загружена")
 	await create_timer(1.0).timeout
 	await shot("build_village")
-	# 2. Переход через ворота крепости в Рубеж.
-	var exit: Node3D = current_scene.get_node("ExitToRubezh")
-	player.global_position = exit.global_position + Vector3(0, 1.0, 0)
-	check(await wait_scene("rubezh_f1.tscn"), "ворота крепости ведут в Рубеж")
+	# 2. Идём от точки возвращения на мосту. Телепорт в центр триггера
+	# пропускал блокер: зона входа была по ту сторону железной решётки.
+	var gate: Node3D = current_scene.get_node("Geometry/poi-rubezh-gate")
+	player.global_position = gate.global_position + Vector3(0, 0.5, 7.0)
+	player.velocity = Vector3.ZERO
+	await create_timer(0.5).timeout
+	check(not player.get("input_locked"), "при возвращении на мост нет обратного перехода")
+	Input.action_press("move_up")
+	for i in 180:
+		await physics_frame
+		if not is_instance_valid(player) or player.get("input_locked"):
+			break
+	Input.action_release("move_up")
+	var entered := await wait_scene("rubezh_f1.tscn")
+	check(entered, "до перехода в Рубеж можно дойти пешком до столкновения с решёткой")
+	if not entered:
+		quit(errors)
+		return
 	player = current_scene.get_node("Player")
 	await create_timer(1.5).timeout
 	mm = current_scene.get_node_or_null("HUD/UIScaler/HUD/Minimap")

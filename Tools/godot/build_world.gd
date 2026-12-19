@@ -250,7 +250,9 @@ func _build_exits(geometry: Node3D) -> void:
 		exit.set("target_position", RUBEZH_ARRIVAL)
 		exit.set("size", Vector3(5.0, 4.0, 2.0))
 		exit.set("label", "Каменный Рубеж")
-		exit.position = gate.position
+		# Решётка выступает к мосту на 1,8 м. Рэй должен войти в зону перед ней,
+		# но не при возвращении из Рубежа (7 м от ворот, build_rubezh.gd).
+		exit.position = gate.position + Vector3(0, -0.5, 3.0)
 		_add(exit)
 
 

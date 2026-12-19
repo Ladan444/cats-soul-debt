@@ -28,6 +28,8 @@ func _run() -> void:
 	_QuestState = root.get_node("QuestState")
 	CES = load("res://scripts/ui/chapter_end_screen.gd")
 	var path: String = _SaveGame.PATH
+	var out := ProjectSettings.globalize_path("res://").path_join("../../Арт/Скриншоты").simplify_path()
+	DirAccess.make_dir_recursive_absolute(out)
 
 	# 1. Распознавание сохранения.
 	var steps: int = _QuestState.QUESTS["chapter1"]["steps"].size()
@@ -45,7 +47,7 @@ func _run() -> void:
 	ok(screen != null, "экран открыт")
 	await wait(5.5)   # «Конец Главы 1» (≈5 с) → титры
 	ok(screen._credits != null and screen._final_box == null, "идут титры")
-	root.get_viewport().get_texture().get_image().save_png("C:/Temp/chapter_end_credits.png")
+	root.get_viewport().get_texture().get_image().save_png(out.path_join("chapter_end_credits.png"))
 	var y0: float = screen._credits.position.y
 	await wait(1.0)
 	ok(screen._credits.position.y < y0, "титры прокручиваются вверх")
@@ -56,7 +58,7 @@ func _run() -> void:
 	await wait(1.6)
 	ok(screen._final_box != null, "Enter пропускает титры")
 	ok(screen._menu_button != null and screen._menu_button.has_focus(), "кнопка «В главное меню» в фокусе")
-	root.get_viewport().get_texture().get_image().save_png("C:/Temp/chapter_end_final.png")
+	root.get_viewport().get_texture().get_image().save_png(out.path_join("chapter_end_final.png"))
 	screen._menu_button.pressed.emit()
 	await wait(0.5)
 	ok(_find_screen() == null, "кнопка закрывает экран")

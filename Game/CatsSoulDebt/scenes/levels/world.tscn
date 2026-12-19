@@ -16893,7 +16893,7 @@ size = Vector3(2.4, 3, 1)
 label = "Таверна «Красная черепица»"
 
 [node name="ExitToRubezh" type="Area3D" parent="." unique_id=547110042]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -427, 9, -480)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -427, 8.5, -477)
 script = ExtResource("402_shkog")
 target_scene = "res://scenes/levels/rubezh_f1.tscn"
 target_position = Vector3(0, 0, 64.5)

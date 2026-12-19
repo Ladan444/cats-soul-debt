@@ -77,6 +77,43 @@ func _run() -> void:
 	var tg2: Dictionary = W.main_target(self)
 	ok(tg2.get("kind", "") == "custom", "своя метка важнее задания")
 	W.custom = null
-	root.get_viewport().get_texture().get_image().save_png("C:/Temp/waypoints_minimap.png")
+	# В долине входы стоят в других точках, чем подписи зданий на рисованной карте.
+	var qs := root.get_node("QuestState")
+	var gate: Vector3 = current_scene.get_node("ExitToRubezh").global_position
+	var inn: Vector3 = current_scene.get_node("ExitToTavern").global_position
+	var gate_at := Vector2(gate.x, gate.z)
+	var inn_at := Vector2(inn.x, inn.z)
+	for step in 8:
+		var event: String = qs.waiting_for("chapter1")
+		var expected := inn_at if event == "talk:velmor" else gate_at
+		var path: PackedVector2Array = W.route(self)
+		ok(not path.is_empty() and path[-1].is_equal_approx(expected),
+			"шаг %d (%s): пунктир кончается в зоне перехода" % [step, event])
+		qs.complete_step("chapter1")
+	ok(W.main_target(self).is_empty(), "во время финала нет лишней метки в долине")
+	# Реальная арка предмостной башни: линия в обе стороны проходит между опорами.
+	var bridges: Array = JSON.parse_string(FileAccess.get_file_as_string("res://assets/levels/world_bridges.json"))
+	var deck: Array = bridges.filter(func(b): return b["name"] == "Мост к воротам Рубежа")[0]["deck"]
+	var arch := Vector2(deck[0][0], deck[0][1])
+	var approach := arch + gate_at.direction_to(arch) * 3.0
+	# Ось ребра в графе совпадает с X ворот; геометрия арки смещена на 2 см.
+	var mid := Vector2(gate_at.x, lerpf(gate_at.y, arch.y, 0.75))
+	for ends in [[mid, gate_at], [gate_at, mid]]:
+		var segment: PackedVector2Array = W.find_route(ends[0], ends[1])
+		ok(segment.size() == 2 and segment[0].is_equal_approx(ends[0]) and segment[1].is_equal_approx(ends[1]),
+			"пересчёт на мосту без разворота за решёткой")
+	for ends in [[inn_at, gate_at], [gate_at, inn_at]]:
+		var path: PackedVector2Array = W.find_route(ends[0], ends[1])
+		var distance := INF
+		for i in range(1, path.size()):
+			var q := Geometry2D.get_closest_point_to_segment(approach, path[i - 1], path[i])
+			distance = minf(distance, approach.distance_to(q))
+		ok(distance < 1.0, "маршрут через центр арки: отклонение %.2f м" % distance)
+	qs.reset_quest("chapter1")
+	qs.complete_step("chapter1")
+	await RenderingServer.frame_post_draw
+	var out := ProjectSettings.globalize_path("res://").path_join("../../Арт/Скриншоты").simplify_path()
+	DirAccess.make_dir_recursive_absolute(out)
+	root.get_texture().get_image().save_png(out.path_join("waypoints_minimap.png"))
 	print("=== ОШИБОК: %d ===" % fails.size())
 	quit(1 if fails.size() > 0 else 0)

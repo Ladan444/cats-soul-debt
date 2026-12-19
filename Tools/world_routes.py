@@ -3,6 +3,7 @@
   python Tools/world_routes.py
 """
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -23,7 +24,6 @@ MARGIN = 2.0   # запас вокруг дома: навес крыши, кры
 
 def buildings():
     """Контуры домов деревни (4 угла, метры Godot) — маршрут обходит их. Размеры и правки автора — как в build_world.village_plan."""
-    import math
     ovr_path = Path(__file__).resolve().parent / "world_overrides.json"
     ovr = json.loads(ovr_path.read_text(encoding="utf-8")) if ovr_path.exists() else {}
     out = []
@@ -58,6 +58,15 @@ def main() -> None:
         "gate": g(*W.FORTRESS["gate"]),
         "buildings": buildings(),
     }
+    # Как в build_world.bridge_plan: к арке над мостом ведёт прямой участок 10 м.
+    # Поворот у самого берега ведёт сквозь опору. В графе начинаем ребро моста
+    # перед башней, иначе A* срежет угол с соседней тропы к шахте.
+    bridge = next(b for b in data["bridges"] if b["b"] == data["gate"])
+    bank, gate = bridge["a"], bridge["b"]
+    length = math.dist(bank, gate)
+    approach = [round(a + (a - b) * 10 / length, 1) for a, b in zip(bank, gate)]
+    road = next(r for r in data["roads"] if r["points"][-1] == bank)
+    road["points"][-1] = bridge["a"] = approach
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"дорог {len(data['roads'])}, мостов {len(data['bridges'])}, мест {len(data['pois'])} → {OUT}")

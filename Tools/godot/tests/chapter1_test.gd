@@ -5,7 +5,7 @@ extends SceneTree
 ## Скриншоты — Арт/Скриншоты/ch1_*.png (только в окне). Перемещения — телепортом (это тест сюжета, не карты).
 ## Запуск: Godot_console --resolution 1280x720 --path Game/CatsSoulDebt -s <абсолютный путь к этому файлу>
 
-const OUT := "C:/Users/Ladan444/Desktop/The cat's soul debt GAMEDEV/Арт/Скриншоты/"
+var shot_dir := ProjectSettings.globalize_path("res://").path_join("../../Арт/Скриншоты").simplify_path()
 var errors := 0
 var quests: Node
 var ps: Node
@@ -25,7 +25,8 @@ func shot(name: String) -> void:
 	if DisplayServer.get_name() == "headless":
 		return
 	await RenderingServer.frame_post_draw
-	root.get_texture().get_image().save_png(OUT + name + ".png")
+	DirAccess.make_dir_recursive_absolute(shot_dir)
+	root.get_texture().get_image().save_png(shot_dir.path_join(name + ".png"))
 
 
 func wait(s: float) -> void:
@@ -176,8 +177,9 @@ func _run() -> void:
 			break
 		await wait(0.25)
 	check(end_screen, "после финала — титры и «Ждите продолжения»")
-	check(FileAccess.file_exists(save.PATH) and "\"chapter1\": %d" % quests.steps("chapter1").size() in FileAccess.get_file_as_string(save.PATH).replace("	", "").replace("
-", ""), "после финала записано сохранение с пройденной главой")
+	var saved: Variant = JSON.parse_string(FileAccess.get_file_as_string(save.PATH)) if save.has_save() else null
+	check(saved is Dictionary and saved.get("quests", {}).get("active", {}).get("chapter1") == quests.steps("chapter1").size(),
+		"после финала записано сохранение с пройденной главой")
 
 	print("=== ОШИБОК: %d ===" % errors)
 	quit(errors)

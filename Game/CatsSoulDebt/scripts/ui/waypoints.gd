@@ -104,11 +104,20 @@ static func _step_target(tree: SceneTree, quest_id: String) -> Dictionary:
 	var title := QuestState.title(quest_id)
 	var label := "%s: %s" % [title, text]
 	var at: Variant = null
-	if event.begins_with("place:") and in_world(tree):
+	# В долине сюжетные находки и Вельмор находятся за переходами. Центр
+	# крепости за стеной и центр крыши таверны недоступны игроку.
+	if quest_id == "chapter1" and in_world(tree):
+		var door: Node3D
+		match event:
+			"talk:velmor":
+				door = tree.current_scene.get_node_or_null("ExitToTavern")
+			"item:banner_third_company", "soul", "item:velmor_casket", "place:great_hall":
+				door = tree.current_scene.get_node_or_null("ExitToRubezh")
+		if door:
+			at = Vector2(door.global_position.x, door.global_position.z)
+	elif event.begins_with("place:") and in_world(tree):
 		var id := event.trim_prefix("place:")
 		var pois: Dictionary = _data().get("pois", {})
-		if id == "great_hall":
-			id = "rubezh"
 		if pois.has(id):
 			at = _v(pois[id]["at"])
 	elif event.begins_with("talk:"):
@@ -117,8 +126,6 @@ static func _step_target(tree: SceneTree, quest_id: String) -> Dictionary:
 			if String(n.get("npc_id")) == who and n is Node3D:
 				at = Vector2(n.global_position.x, n.global_position.z)
 				break
-		if at == null and who == "velmor" and in_world(tree):
-			at = _v(_data().get("pois", {}).get("tavern", {}).get("at", [0, 0]))
 	elif event == "lantern_lit":
 		var best := INF
 		var pp := _player_pos(tree)
@@ -190,6 +197,10 @@ static func find_route(from: Vector2, to: Vector2) -> PackedVector2Array:
 		return _simplify(_avoid(from, to))
 	var sa := _attach(astar, nodes, a)
 	var sb := _attach(astar, nodes, b)
+	# При пересчёте на одном отрезке путь не должен заходить за цель
+	# до конца ребра (на мосту там уже закрытая решётка).
+	if a["a"] == b["a"] and a["b"] == b["b"]:
+		astar.connect_points(sa, sb)
 	var ids := astar.get_id_path(sa, sb)
 	_detach(astar, sa, nodes.size())
 	_detach(astar, sb, nodes.size())
