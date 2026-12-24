@@ -1,5 +1,7 @@
 # Долг Кошачьей Души
 
+**Русский** · [English](README.en.md)
+
 HD-2D игра на Godot 4.7.2 (GDScript, Forward+).
 
 ## Как запустить

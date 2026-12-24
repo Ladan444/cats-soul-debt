@@ -1,5 +1,7 @@
 # Blender MCP
 
+**English** · [Русский](README.ru.md)
+
 Run `npm ci --ignore-scripts --prefix Tools/blender-mcp` from the repository root.
 Register with OpenCode: `opencode mcp add blender -- node Tools/blender-mcp/server.mjs`.
 If Blender isn't in `D:\SteamLibrary\steamapps\common\Blender`, set `BLENDER_EXE`
